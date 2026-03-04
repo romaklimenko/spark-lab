@@ -1,0 +1,50 @@
+services:
+  spark-master:
+    # Not version-pinned — use e.g. apache/spark:4.1.0-python3 to pin
+    image: apache/spark:python3
+    container_name: spark-master
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    ports:
+      - "7077:7077"
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+      - ./.spark-lab/spark-master:/opt/spark/work
+      - ./.spark-lab/spark-events:/tmp/spark-events
+
+  spark-worker:
+    image: apache/spark:python3
+    container_name: spark-worker
+    hostname: spark-worker
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./data:/data
+      - ./.spark-lab/spark-worker:/opt/spark/work
+      - ./.spark-lab/spark-events:/tmp/spark-events
+    environment:
+      SPARK_WORKER_CORES: "2"
+      SPARK_WORKER_MEMORY: "2g"
+    depends_on:
+      - spark-master
+
+  devcontainer:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    container_name: spark-lab-dev
+    hostname: devcontainer
+    volumes:
+      - .:/workspace:cached
+      - ./data:/data
+      - ./.spark-lab/spark-events:/tmp/spark-events
+      - ./.devcontainer/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    ports:
+      - "4040:4040"
+    environment:
+      SPARK_CONF_DIR: /opt/spark/conf
+    depends_on:
+      - spark-master
+    command: sleep infinity

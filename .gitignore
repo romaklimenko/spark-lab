@@ -1,0 +1,6 @@
+__pycache__/
+.claude/settings.local.json
+.ipynb_checkpoints/
+.spark-lab/
+.venv/
+*.pyc
